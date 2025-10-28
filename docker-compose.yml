@@ -1,0 +1,75 @@
+services:
+  backend:
+    container_name: template_backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    volumes:
+      - ./backend/app:/app/app
+      - ./backend/.env:/app/.env:ro
+    ports:
+      - "8080:8000"    # ⬅️ PUBLICA 8080 en el host -> 8000 en el contenedor
+    environment:
+      - API_PORT=8000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: always
+
+
+  db:
+    image: postgres:16-alpine
+    container_name: template_db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=appdb
+    ports:
+      - "5432:5432"
+    volumes:
+      - db_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d appdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+
+  redis:
+    image: redis:7-alpine
+    container_name: template_redis
+    ports:
+      - "6379:6379"
+
+  web:
+    container_name: template_web
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+    command: ["sh","-c","npm install && npm run dev -- --host 0.0.0.0"]
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./web:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+  crm:
+    container_name: template_crm
+    build:
+      context: ./crm
+      dockerfile: Dockerfile
+    command: ["sh","-c","npm install && npm run dev -- --host 0.0.0.0"]
+    ports:
+      - "5174:5173"
+    volumes:
+      - ./crm:/app
+      - /app/node_modules
+    depends_on:
+      - backend
+
+volumes:
+  db_data:

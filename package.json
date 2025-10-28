@@ -1,0 +1,11 @@
+{
+    "name": "monorepo",
+    "private": true,
+    "scripts": {
+        "up": "docker compose -f docker-compose.yml up --build -d",
+        "down": "docker compose -f docker-compose.yml down",
+        "logs": "docker compose -f docker-compose.yml logs -f --tail=200",
+        "ps": "docker compose -f docker-compose.yml ps",
+        "shell:backend": "docker compose -f docker-compose.yml exec backend bash"
+    }
+}
